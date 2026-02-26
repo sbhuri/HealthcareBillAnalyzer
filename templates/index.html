@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HealthBill Explainer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap">
+  <h1>HealthBill Explainer Agent</h1>
+  <p class="sub">Upload a medical bill (PDF/image) for plain-English breakdown and next-step drafts.</p>
+
+  <form method="post" enctype="multipart/form-data" class="card">
+    <label for="bill_file">Medical Bill</label>
+    <input type="file" id="bill_file" name="bill_file" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" required>
+    <button type="submit">Analyze Bill</button>
+  </form>
+
+  {% if error %}
+  <section class="card error">{{ error }}</section>
+  {% endif %}
+
+  {% if result %}
+  <section class="card">
+    <strong>Analysis Mode:</strong>
+    {% if result.agent_mode == "llm" %}
+      AI agent (LLM)
+    {% else %}
+      Fallback heuristics (LLM unavailable)
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Plain-English Summary</h2>
+    <p>{{ result.summary }}</p>
+  </section>
+
+  <section class="card">
+    <h2>Confidence + Evidence</h2>
+    <table>
+      <thead>
+      <tr><th>Claim</th><th>Value</th><th>Confidence</th><th>Evidence</th></tr>
+      </thead>
+      <tbody>
+      {% for key, data in result.claims.items() %}
+      <tr>
+        <td>{{ key }}</td>
+        <td>{{ data.value }}</td>
+        <td>{{ data.confidence }}</td>
+        <td>{{ data.evidence }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Line Items</h2>
+    <table>
+      <thead>
+      <tr>
+        <th>Service</th><th>Code</th><th>Qty</th><th>Unit Price</th><th>Adjustments</th><th>Patient Responsibility</th><th>Evidence</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for item in result.line_items %}
+      <tr>
+        <td>{{ item.service }}</td>
+        <td>{{ item.code }}</td>
+        <td>{{ item.qty }}</td>
+        <td>{{ item.unit_price }}</td>
+        <td>{{ item.adjustments }}</td>
+        <td>{{ item.patient_responsibility }}</td>
+        <td>{{ item.evidence }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Red Flags</h2>
+    <ul>
+      {% for flag in result.red_flags %}
+      <li><strong>{{ flag.flag }}</strong>: {{ flag.details }} <em>Evidence:</em> {{ flag.evidence }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>What To Do Next</h2>
+    <ol>
+      {% for step in result.checklist %}
+      <li>{{ step }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Call Script</h2>
+    <pre>{{ result.call_script }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Email Template</h2>
+    <pre>{{ result.email_template }}</pre>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>
